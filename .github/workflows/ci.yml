@@ -1,0 +1,42 @@
+name: InfraFlow CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests and script checks
+        run: |
+          python3 -m unittest discover -s tests -v
+          for file in scripts/*.sh; do bash -n "$file"; done
+          sh -n nginx/start.sh
+      - name: Validate Compose
+        run: docker compose config --quiet
+      - name: Start lab and validate Nginx
+        run: |
+          docker compose up -d --wait --wait-timeout 120
+          docker compose exec -T nginx nginx -t
+      - name: Verify routing, failure and recovery
+        run: bash scripts/failover-demo.sh
+      - name: Check weighted policy
+        run: |
+          bash scripts/lab.sh policy weighted
+          python3 scripts/smoke_test.py --algorithm weighted
+          python3 scripts/benchmark.py -n 120 -c 1 --output reports/weighted.json
+          python3 -c 'import json; d=json.load(open("reports/weighted.json"))["backend_distribution"]; assert d["backend1"] > d["backend2"] > d["backend3"], d'
+      - name: Check least-connections policy
+        run: |
+          bash scripts/lab.sh policy least-connections
+          python3 scripts/smoke_test.py --algorithm least-connections
+          python3 scripts/benchmark.py -n 60 -c 4 --output reports/least-connections.json
+      - name: Logs and cleanup
+        if: always()
+        run: |
+          docker compose ps -a
+          docker compose logs --tail 80
+          docker compose down

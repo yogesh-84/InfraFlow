@@ -1,0 +1,73 @@
+name: infraflow
+
+x-backend: &backend
+  image: httpd:2.4-alpine
+  restart: unless-stopped
+  networks: [backend]
+  healthcheck:
+    test: [CMD-SHELL, 'wget -q -O /dev/null http://127.0.0.1/healthz']
+    interval: 5s
+    timeout: 3s
+    retries: 5
+    start_period: 5s
+
+services:
+  backend1:
+    <<: *backend
+    volumes:
+      - ./backends/backend1:/usr/local/apache2/htdocs:ro
+  backend2:
+    <<: *backend
+    volumes:
+      - ./backends/backend2:/usr/local/apache2/htdocs:ro
+  backend3:
+    <<: *backend
+    volumes:
+      - ./backends/backend3:/usr/local/apache2/htdocs:ro
+  nginx:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    entrypoint: [/bin/sh, /opt/infraflow/start.sh]
+    environment:
+      LB_ALGORITHM: '${LB_ALGORITHM:-round-robin}'
+      BACKEND_1_WEIGHT: '${BACKEND_1_WEIGHT:-3}'
+      BACKEND_2_WEIGHT: '${BACKEND_2_WEIGHT:-2}'
+      BACKEND_3_WEIGHT: '${BACKEND_3_WEIGHT:-1}'
+    volumes:
+      - ./nginx:/opt/infraflow:ro
+    ports:
+      - '127.0.0.1:${WEB_PORT:-8080}:80'
+    networks: [frontend, backend]
+    healthcheck:
+      test: [CMD-SHELL, 'wget -q -O /dev/null http://127.0.0.1/healthz']
+      interval: 5s
+      timeout: 4s
+      retries: 10
+      start_period: 10s
+  monitor:
+    image: python:3.12-alpine
+    restart: unless-stopped
+    working_dir: /app
+    command: [python, -u, app.py]
+    environment:
+      POLL_INTERVAL: '${POLL_INTERVAL:-5}'
+      LB_ALGORITHM: '${LB_ALGORITHM:-round-robin}'
+      PYTHONDONTWRITEBYTECODE: '1'
+    volumes:
+      - ./monitor:/app:ro
+    ports:
+      - '127.0.0.1:${DASHBOARD_PORT:-9090}:9090'
+    networks: [frontend, backend]
+    healthcheck:
+      test: [CMD, python, -c, 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:9090/healthz", timeout=2).close()']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: true

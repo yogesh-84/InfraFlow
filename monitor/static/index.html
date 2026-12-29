@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>InfraFlow | Infrastructure Monitor</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body>
+<header class="top"><div class="brand"><span class="brandmark" aria-hidden="true">IF</span><span>InfraFlow<small>Infrastructure Monitor</small></span></div><div id="connection" class="pill" role="status">Connecting…</div></header>
+<main>
+<section class="intro"><div><p class="eyebrow">LIVE LAB OVERVIEW</p><h1>Service health</h1><p id="updated" class="muted">Waiting for the first monitoring sample.</p></div><button id="refresh" type="button">Refresh status</button></section>
+<section class="summary" aria-label="Summary">
+<article><small>Service status</small><strong id="state">Starting</strong><p id="state-desc">Collecting health data</p></article>
+<article><small>Healthy backends</small><strong id="healthy">—</strong><p>Apache HTTP servers</p></article>
+<article><small>Proxy latency</small><strong id="latency">—</strong><p>Health check round trip</p></article>
+<article><small>Balancing policy</small><strong id="algorithm">—</strong><p>Nginx upstream pool</p></article>
+</section>
+<section class="panel"><div class="panel-title"><div><h2>Traffic path</h2><p>Direct health probes and a check through the proxy.</p></div></div><div class="topology"><div class="client node"><small>ENTRY</small><strong>Client</strong><span>HTTP requests</span></div><div class="arrow" aria-hidden="true">→</div><div id="proxy" class="node"><small>REVERSE PROXY</small><strong>Nginx</strong><span id="proxy-health">Checking</span></div><div class="arrow" aria-hidden="true">→</div><div id="backend-nodes" class="backend-nodes"></div></div><p class="muted note">Health probes observe availability. Nginx handles traffic failover using passive checks; the monitor does not rewrite its configuration.</p></section>
+<div class="split">
+<section class="panel"><div class="panel-title"><div><h2>Backend health</h2><p>Live HTTP checks and response times</p></div></div><div class="table-wrap"><table><thead><tr><th>Service</th><th>Status</th><th>HTTP</th><th>Latency</th></tr></thead><tbody id="backend-table"><tr><td colspan="4">Waiting for checks…</td></tr></tbody></table></div></section>
+<section class="panel"><div class="panel-title"><div><h2>Linux resources</h2><p>Monitor environment, not per-backend telemetry</p></div></div><div id="resources" class="resources"></div><p id="scope" class="note muted"></p></section>
+</div>
+<section class="panel"><div class="panel-title"><div><h2>Availability history</h2><p>Last 60 checks · left to right, oldest to newest</p></div><div class="legend"><span class="dot good"></span> All up <span class="dot warn"></span> Partial <span class="dot bad"></span> Proxy down</div></div><div id="history" class="history" aria-label="Recent availability checks"></div></section>
+<section class="panel"><div class="panel-title"><div><h2>Service events</h2><p>Recent detected state transitions</p></div></div><div class="table-wrap"><table><thead><tr><th>Time</th><th>Service</th><th>State</th><th>Detail</th></tr></thead><tbody id="events"><tr><td colspan="4">No events yet.</td></tr></tbody></table></div></section>
+<footer>InfraFlow · Local demonstration environment · Monitoring is sampled, not a production SLA.</footer>
+</main></body></html>
